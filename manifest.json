@@ -1,12 +1,12 @@
 {
-  "name": "Canlı Altın ve Döviz Fiyatları",
-  "short_name": "Sarrafiye",
-  "description": "Güncel altın, döviz ve piyasa fiyatları",
+  "name": "Elazığ Altın Fiyatları",
+  "short_name": "Elazığ Altın",
+  "description": "Elazığ canlı altın ve piyasa fiyatları",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#d97706",
+  "background_color": "#111827",
+  "theme_color": "#d4af37",
   "orientation": "portrait-primary",
   "icons": [
     {
