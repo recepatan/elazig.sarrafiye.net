@@ -1,10 +1,10 @@
-const CACHE_NAME = "elazig-altin-pwa-v1";
+const CACHE_NAME = "elazig-altin-pwa-v2";
 const STATIC_ASSETS = [
   "/",
-  "/index.html",
   "/manifest.json",
   "/icons/icon-192x192.png",
-  "/icons/icon-512x512.png"
+  "/icons/icon-512x512.png",
+  "/icons/icon-512x512-maskable.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -18,7 +18,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
       )
     )
   );
@@ -26,38 +28,26 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.method !== "GET") return;
+  if (event.request.method !== "GET") return;
 
-  const url = new URL(request.url);
-  const isHtmlOrData =
-    request.mode === "navigate" ||
-    request.headers.get("accept")?.includes("text/html") ||
-    url.pathname.endsWith(".json");
+  const url = new URL(event.request.url);
 
-  if (isHtmlOrData) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/index.html")))
-    );
+  // Canlı fiyat ve dış API isteklerini her zaman ağdan çek
+  if (url.origin !== self.location.origin) {
+    event.respondWith(fetch(event.request));
     return;
   }
 
+  // Statik varlıklarda önce ağ, olmazsa önbellek
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response && response.status === 200 && url.origin === self.location.origin) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
