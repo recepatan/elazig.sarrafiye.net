@@ -1,4 +1,4 @@
-const CACHE_NAME = "sarrafiye-pwa-v1";
+const CACHE_NAME = "elazig-altin-pwa-v1";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
