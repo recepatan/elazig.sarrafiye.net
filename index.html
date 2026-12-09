@@ -155,6 +155,109 @@
       filter: brightness(1.08);
     }
 
+    /* --- ÜST PWA İLK GİRİŞ UYARI PENCERESİ --- */
+    .pwa-top-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 12px;
+      background: linear-gradient(90deg, #1f1414 0%, #2b1616 55%, #18181b 100%);
+      border-bottom: 2px solid var(--border);
+      z-index: 25;
+      flex-shrink: 0;
+    }
+    .pwa-top-banner.show {
+      display: flex;
+      animation: bannerSlideDown 0.22s ease;
+    }
+    @keyframes bannerSlideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pwa-top-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .pwa-top-banner-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .pwa-top-banner-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pwa-top-banner-text span {
+      color: var(--border);
+    }
+    .pwa-top-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .pwa-banner-install-btn {
+      background: var(--border);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .pwa-banner-install-btn:hover {
+      transform: scale(1.03);
+      filter: brightness(1.08);
+    }
+    .pwa-banner-close-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .pwa-banner-close-btn:hover {
+      background: rgba(220, 38, 38, 0.75);
+    }
+    @media (max-width: 768px) {
+      .pwa-top-banner {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .pwa-top-banner-text {
+        font-size: 12px;
+        white-space: normal;
+      }
+      .pwa-banner-install-btn {
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+    }
+
     nav {
       background: linear-gradient(180deg, var(--main) 0%, #000 100%);
       min-height: 55px;
@@ -547,6 +650,7 @@
         flex-direction: column;
       }
 
+      #pwaTopBanner { order: -1; }
       nav { order: 0; }
 
       .main-content {
@@ -1382,6 +1486,20 @@
 </head>
 <body class="dark-mode">
 
+  <!-- Üst PWA İlk Giriş Uyarı Penceresi -->
+  <div id="pwaTopBanner" class="pwa-top-banner" role="dialog" aria-label="Uygulama Yükleme Uyarısı">
+    <div class="pwa-top-banner-left">
+      <img src="/icons/icon-192x192.png" alt="Elazığ Altın Uygulaması" class="pwa-top-banner-icon" />
+      <div class="pwa-top-banner-text" id="pwaBannerText">
+        <span>Elazığ Altın Fiyatları</span> uygulamasını cihazınıza yüklemek ister misiniz?
+      </div>
+    </div>
+    <div class="pwa-top-banner-actions">
+      <button type="button" id="pwaBannerInstallBtn" class="pwa-banner-install-btn" onclick="handleBannerInstallClick()">Yükle</button>
+      <button type="button" id="pwaBannerCloseBtn" class="pwa-banner-close-btn" onclick="dismissPwaTopBanner()" title="Kapat" aria-label="Kapat">&times;</button>
+    </div>
+  </div>
+
   <!-- Header Reklam Alanı Slotu -->
   <div id="ad-slot-head-durdur"></div>
 
@@ -2180,15 +2298,69 @@
   <!-- JavaScript Kod Alanı -->
   <script>
     /* =============================================================
-       PWA KURULUM YÖNETİMİ
+       PWA KURULUM VE İLK GİRİŞ UYARI PENCERESİ YÖNETİMİ
     ============================================================= */
     let deferredPwaPrompt = null;
+    const PWA_BANNER_DISMISSED_KEY = 'elazig_pwa_banner_dismissed_session';
+
+    function isStandaloneApp() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosSafariDevice() {
+      const ua = window.navigator.userAgent || '';
+      const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      const isWebkit = /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+      return isIos && isWebkit;
+    }
+
+    function evaluatePwaTopBanner() {
+      const banner = document.getElementById('pwaTopBanner');
+      const textEl = document.getElementById('pwaBannerText');
+      if (!banner) return;
+
+      if (isStandaloneApp() || sessionStorage.getItem(PWA_BANNER_DISMISSED_KEY) === '1') {
+        banner.classList.remove('show');
+        return;
+      }
+
+      if (deferredPwaPrompt) {
+        if (textEl) {
+          textEl.innerHTML = '<span>Elazığ Altın Fiyatları</span> uygulamasını cihazınıza yüklemek ister misiniz?';
+        }
+        banner.classList.add('show');
+      } else if (isIosSafariDevice()) {
+        if (textEl) {
+          textEl.innerHTML = '<span>Elazığ Altın Fiyatları</span> uygulamasını ana ekrana eklemek ister misiniz?';
+        }
+        banner.classList.add('show');
+      }
+    }
+
+    function dismissPwaTopBanner() {
+      sessionStorage.setItem(PWA_BANNER_DISMISSED_KEY, '1');
+      const banner = document.getElementById('pwaTopBanner');
+      if (banner) banner.classList.remove('show');
+    }
+
+    async function handleBannerInstallClick() {
+      if (deferredPwaPrompt) {
+        await installPwaApp();
+        dismissPwaTopBanner();
+        return;
+      }
+      if (isIosSafariDevice()) {
+        showToast('Ana Ekrana Ekle', 'Safari\'de Paylaş (↑) simgesine dokunup "Ana Ekrana Ekle" seçeneğini kullanın.');
+        dismissPwaTopBanner();
+      }
+    }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPwaPrompt = e;
       const btn = document.getElementById('pwaInstallBtn');
       if (btn) btn.style.display = 'inline-flex';
+      evaluatePwaTopBanner();
     });
 
     async function installPwaApp() {
@@ -2199,6 +2371,7 @@
       if (outcome === 'accepted') {
         const btn = document.getElementById('pwaInstallBtn');
         if (btn) btn.style.display = 'none';
+        dismissPwaTopBanner();
       }
     }
 
@@ -2206,6 +2379,7 @@
       deferredPwaPrompt = null;
       const btn = document.getElementById('pwaInstallBtn');
       if (btn) btn.style.display = 'none';
+      dismissPwaTopBanner();
     });
 
     function registerServiceWorker() {
@@ -3561,6 +3735,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       registerServiceWorker();
+      evaluatePwaTopBanner();
 
       const savedTheme = localStorage.getItem('gece_modu');
       if (savedTheme === 'kapali') {
