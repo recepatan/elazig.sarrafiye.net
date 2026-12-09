@@ -7,6 +7,7 @@
   <title>ELAZIĞ ALTIN FİYATLARI</title>
   <link href="https://elazig.sarrafiye.net/favicon.ico" rel="icon" type="image/x-icon"/>
   <link href="https://elazig.sarrafiye.net/" rel="canonical"/>
+  <link rel="manifest" href="/manifest.json"/>
   <meta content="#5c1a1b" name="theme-color"/>
   <meta content="Elazığ Kuyumcular Odası ve Kuyumcu esnaflarından derlenen Elazığ Canlı Altın Fiyatları için web sitemizi ziyaret edebilirsiniz." id="metaDescription" name="description"/>
   <meta property="og:locale" content="tr_TR"/>
@@ -131,6 +132,26 @@
     .desktop-header-btn.news-btn:hover {
       background: #fbbf24;
       color: #000 !important;
+    }
+
+    .pwa-install-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--border);
+      color: #000;
+      border: none;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .pwa-install-btn:hover {
+      transform: scale(1.04);
+      filter: brightness(1.08);
     }
 
     nav {
@@ -1432,6 +1453,12 @@
           <a href="javascript:void(0);" class="desktop-header-btn news-btn" onclick="openDesktopNewsModal()" title="Haberler Penceresi">
             <i class="bi bi-newspaper"></i>
           </a>
+
+          <!-- PWA Uygulama İndirme / Yükleme Butonu -->
+          <button type="button" id="pwaInstallBtn" class="pwa-install-btn" onclick="installPwaApp()" title="Uygulama Olarak Yükle">
+            <i class="bi bi-download"></i>
+            <span>Yükle</span>
+          </button>
         </div>
       </div>
       <div style="text-align:right">
@@ -2148,6 +2175,43 @@
   <!-- JavaScript Kod Alanı -->
   <script>
     /* =============================================================
+       PWA KURULUM YÖNETİMİ
+    ============================================================= */
+    let deferredPwaPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    async function installPwaApp() {
+      if (!deferredPwaPrompt) return;
+      deferredPwaPrompt.prompt();
+      const { outcome } = await deferredPwaPrompt.userChoice;
+      deferredPwaPrompt = null;
+      if (outcome === 'accepted') {
+        const btn = document.getElementById('pwaInstallBtn');
+        if (btn) btn.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredPwaPrompt = null;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.style.display = 'none';
+    });
+
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(err => {
+          console.error('Service Worker kaydı başarısız:', err);
+        });
+      }
+    }
+
+    /* =============================================================
        MASAÜSTÜ HESAPLAMA VE HABERLER MODAL YÖNETİMİ
     ============================================================= */
     function openDesktopCalcModal() {
@@ -2703,7 +2767,6 @@
       document.documentElement.style.setProperty('--main', mainColor);
       document.documentElement.style.setProperty('--border', borderColor);
       localStorage.setItem('secilen_ana_renk_v2', mainColor);
-      localStorage.setItem('secilen_kenar_renar_v2', borderColor);
       localStorage.setItem('secilen_kenar_renk_v2', borderColor);
       document.getElementById('paletteDropdown')?.classList.remove('show');
     }
@@ -3492,6 +3555,8 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+      registerServiceWorker();
+
       const savedTheme = localStorage.getItem('gece_modu');
       if (savedTheme === 'kapali') {
         document.body.classList.remove('dark-mode');
