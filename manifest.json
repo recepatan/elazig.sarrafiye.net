@@ -1,6 +1,6 @@
 {
   "name": "Elazığ Altın Fiyatları",
-  "short_name": "Elazığ Altın Fiyatları",
+  "short_name": "Elazığ Altın",
   "description": "Elazığ canlı altın ve piyasa fiyatları",
   "start_url": "/",
   "scope": "/",
@@ -19,13 +19,7 @@
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-512x512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
