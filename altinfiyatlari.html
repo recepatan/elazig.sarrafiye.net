@@ -1797,7 +1797,7 @@
 
     function connectSocket() {
       if (socket) { socket.off(); socket.disconnect(); }
-      var _u = atob("d3NzOi8vaHJtc29ja2V0b25seS5oYXJlbWFsdGluLmNvbTo0NDM=");
+      var _u = atob("d3NzOi8vYXBpLnNlb2F0YWsud29ya2Vycy5kZXY=");
       socket = io.connect(_u, { "transports": ["websocket"] });
       socket.on('price_changes', function(rec_data) { handleLiveSocketData(rec_data); });
       socket.on('price_changed', function(rec_data) { handleLiveSocketData(rec_data); });
